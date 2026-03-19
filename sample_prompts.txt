@@ -1,0 +1,87 @@
+great! ok I would like to change the schema.
+
+In the CORE_NODES.md file, you will find all of the nodes in the graphs.
+The notation is (:<label>), where <label> is a unique string.  For each node in CORE_NODES.md, create a node in the neo4j graph schema for it.
+
+In the CORE_RELATIONSHIPS.md file, you will find all the relationships in the graphs.
+The notation for each relationship:
+(:<node_label>)-[:<relationship_label>]->(:<node_label>)
+
+where <node_label> is a label that is contained in the CORE_NODES.md file and <relationship_label> is a unique string labelling the relationships.
+
+All node properties are located in the node_descriptions folder.  Each node label has its own md file, and in each of those md files is a list of strings.
+Those strings are the properties of that node label.  Assume all of these are strings (we can change the types later).
+
+Create 2 sample records (they can be anything for now, just have all the node properties satisfied with some non-null string).
+
+One record instance that follows this pattern:
+
+(User)-[:HAS_SESSION]->(Session)
+(Session)-[:HAS_EVENT]->(ClickEvent)-[:NEXT_EVENT]->(ClickEvent)
+(Session)-[:HAS_CONVERSATION]->(Conversation)-[:HAS_TURN]->(Turn)-[:NEXT_TURN]->(Turn)
+
+and one record instance that follows this pattern:
+
+(ClickEvent)-[:LED_TO]->(Turn)
+(Turn)-[:REFERS_TO_PAGE]->(Page)
+(Turn)-[:MENTIONS]->(Entity)
+(ClickEvent)-[:ON_PAGE]->(Page)
+
+Do this best you can and lets see what you can come up with!
+
+---
+
+great start! (cypher creating anonymous relationships)
+
+---
+
+That helped!
+So I want to simulate something like this:
+
+a user does the following:
+1 - visits pricing page
+
+2 - clicks enterprise plan
+
+3 - opens chatbot
+
+4 - asks “Which plan supports SSO?”
+
+5 - assistant calls pricing tool
+
+6 - assistant answers
+
+7 - user clicks contact sales
+
+8 - session ends in conversion
+
+The equivalent cypher might be this:
+(u:User)-[:HAS_SESSION]->(s:Session)
+
+(s)-[:HAS_EVENT]->(e1:ClickEvent {type:'page_view'})
+(e1)-[:ON_PAGE]->(p1:Page {url:'/pricing'})
+
+(s)-[:HAS_EVENT]->(e2:ClickEvent {type:'click', element_text:'Enterprise'})
+(e1)-[:NEXT_EVENT]->(e2)
+
+(s)-[:HAS_CONVERSATION]->(c:Conversation)
+
+(c)-[:HAS_TURN]->(t1:Turn {role:'user', text:'Which plan supports SSO?'})
+(e2)-[:LED_TO]->(t1)
+(t1)-[:REFERS_TO_PAGE]->(p1)
+(t1)-[:EXPRESSES]->(i1:Intent {name:'pricing_question'})
+
+(t1)-[:TRIGGERED_TOOL]->(tc1:ToolCall {tool_name:'pricing_lookup'})
+(tc1)-[:RETURNED]->(tr1:ToolResult)
+
+(c)-[:HAS_TURN]->(t2:Turn {role:'assistant', text:'Enterprise supports SSO'})
+(t1)-[:NEXT_TURN]->(t2)
+
+(s)-[:HAS_EVENT]->(e3:ClickEvent {type:'click', element_text:'Contact Sales'})
+(e2)-[:NEXT_EVENT]->(e3)
+
+(s)-[:ENDED_WITH]->(o1:Outcome {type:'conversion'})
+(t2)-[:CONTRIBUTED_TO]->(o1)
+(e3)-[:CONTRIBUTED_TO]->(o1)
+
+Can you create a separate cypher file that i can call with a script (called scenario1.cypher) that can run this scenario?

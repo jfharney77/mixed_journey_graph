@@ -1,0 +1,15 @@
+# CORE.md
+
+(:User)
+(:Session)
+(:Page)
+(:ClickEvent)
+(:Conversation)
+(:Turn)
+(:Agent)
+(:ToolCall)
+(:ToolResult)
+(:Intent)
+(:Entity)
+(:Goal)
+(:Outcome)
